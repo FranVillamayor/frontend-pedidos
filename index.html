@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>📦 Pedidos Rápidos</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    
+    <!-- Alpine.js (liviano para interactividad) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+    
+    <!-- Configuración -->
+    <script src="config.js"></script>
+</head>
+<body>
+    <div id="app" x-data="pedidoApp()" x-init="init()">
+        <!-- Barra de progreso -->
+        <div class="progress-bar">
+            <div class="progress-step" :class="{ active: paso >= 1 }">1</div>
+            <div class="progress-line" :class="{ active: paso >= 2 }"></div>
+            <div class="progress-step" :class="{ active: paso >= 2 }">2</div>
+            <div class="progress-line" :class="{ active: paso >= 3 }"></div>
+            <div class="progress-step" :class="{ active: paso >= 3 }">3</div>
+        </div>
+
+        <!-- Contenido principal -->
+        <main class="container">
+            <!-- PASO 1: Seleccionar Proveedor -->
+            <div x-show="paso === 1" x-transition:enter.duration.300ms>
+                <h1>📦 Seleccioná tu proveedor</h1>
+                <p class="subtitle">Elegí el proveedor para tu pedido</p>
+                
+                <div class="proveedores-grid">
+                    <template x-for="prov in proveedores" :key="prov.id">
+                        <button class="proveedor-card" 
+                                @click="seleccionarProveedor(prov.id)"
+                                :disabled="cargando">
+                            <div class="proveedor-icon">🏢</div>
+                            <div class="proveedor-nombre" x-text="prov.nombre"></div>
+                            <div class="proveedor-telefono" x-text="prov.telefono || 'Sin teléfono'"></div>
+                        </button>
+                    </template>
+                </div>
+                
+                <div x-show="cargando" class="loading-spinner">
+                    <div class="spinner"></div>
+                    <p>Cargando proveedores...</p>
+                </div>
+                
+                <div x-show="error" class="error-message" x-text="error"></div>
+            </div>
+
+            <!-- PASO 2: Agregar Productos -->
+            <div x-show="paso === 2" x-transition:enter.duration.300ms>
+                <div class="header-pedido">
+                    <button class="btn-back" @click="volverPaso1">← Volver</button>
+                    <h2>📝 Pedido para <span x-text="proveedorSeleccionado"></span></h2>
+                </div>
+                
+                <div class="productos-list">
+                    <template x-for="prod in productos" :key="prod.id">
+                        <div class="producto-item">
+                            <div class="producto-info">
+                                <div class="producto-nombre" x-text="prod.nombre"></div>
+                                <div class="producto-desc" x-text="prod.descripcion || 'Sin descripción'"></div>
+                            </div>
+                            <div class="producto-cantidad">
+                                <button class="btn-cantidad" @click="cambiarCantidad(prod.id, -1)">−</button>
+                                <input type="number" 
+                                       class="input-cantidad" 
+                                       x-model.number="cantidades[prod.id]"
+                                       min="0"
+                                       max="999">
+                                <button class="btn-cantidad" @click="cambiarCantidad(prod.id, 1)">+</button>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+                
+                <div class="actions">
+                    <button class="btn-primary" @click="siguientePaso" :disabled="!tieneProductos">
+                        Continuar → 
+                        <span x-show="totalProductos > 0" x-text="`(${totalProductos} productos)`"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- PASO 3: Resumen y Envío -->
+            <div x-show="paso === 3" x-transition:enter.duration.300ms>
+                <div class="header-pedido">
+                    <button class="btn-back" @click="volverPaso2">← Volver</button>
+                    <h2>📋 Resumen del Pedido</h2>
+                </div>
+                
+                <div class="resumen-card">
+                    <div class="resumen-header">
+                        <span class="resumen-proveedor">🏢 <span x-text="proveedorSeleccionado"></span></span>
+                        <span class="resumen-fecha" x-text="fechaActual"></span>
+                    </div>
+                    
+                    <div class="resumen-productos">
+                        <template x-for="item in resumenProductos" :key="item.id">
+                            <div class="resumen-item">
+                                <span class="resumen-nombre" x-text="item.nombre"></span>
+                                <span class="resumen-cantidad" x-text="`${item.cantidad} cajas`"></span>
+                            </div>
+                        </template>
+                    </div>
+                    
+                    <div class="resumen-total">
+                        <span>Total de productos:</span>
+                        <strong x-text="totalProductos"></strong>
+                    </div>
+                </div>
+                
+                <div class="actions-grid">
+                    <button class="btn-secondary" @click="generarPDF">
+                        📄 Generar PDF
+                    </button>
+                    <button class="btn-success" @click="enviarWhatsApp">
+                        📱 Enviar por WhatsApp
+                    </button>
+                    <button class="btn-primary" @click="nuevoPedido">
+                        🆕 Nuevo Pedido
+                    </button>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
